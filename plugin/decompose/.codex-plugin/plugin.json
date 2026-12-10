@@ -1,0 +1,38 @@
+{
+  "name": "decompose-codex",
+  "version": "0.3.0",
+  "description": "Interview-driven project decomposer for Codex. Turns a vague app idea into PRD, Architecture, File Tree, AGENTS.md, and Tasks markdown artifacts with a verification contract and test-first plan, plus a retrofit skill for existing repos — via the host Codex conversation, no separate API key required.",
+  "author": {
+    "name": "Bobbi"
+  },
+  "homepage": "https://github.com/kilsekddd/project-decomposer",
+  "repository": "https://github.com/kilsekddd/project-decomposer",
+  "license": "MIT OR Apache-2.0",
+  "keywords": [
+    "project-planning",
+    "scaffolding",
+    "prd",
+    "architecture",
+    "codex"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Project Decomposer",
+    "shortDescription": "Turn app ideas and existing repos into build briefs for Codex",
+    "longDescription": "Project Decomposer runs a focused interview inside Codex, renders a PRD, an architecture with a verification contract, a file tree, AGENTS.md guidance and a test-first task plan through the host conversation, then writes the artifacts directly. Its retrofit skill surveys an existing repository and rewrites its agent context from the repo's real commands and layout.",
+    "developerName": "Bobbi",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/kilsekddd/project-decomposer",
+    "privacyPolicyURL": "https://openai.com/policies/row-privacy-policy/",
+    "termsOfServiceURL": "https://openai.com/policies/row-terms-of-use/",
+    "defaultPrompt": [
+      "Decompose this app idea into a build brief",
+      "Retrofit this repository's agent context"
+    ],
+    "brandColor": "#2563EB"
+  }
+}

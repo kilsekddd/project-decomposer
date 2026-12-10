@@ -1,11 +1,11 @@
 # project-decomposer
 
-A Claude Code plugin (`/decompose`, `/retrofit`) that interviews a
-developer about an app idea (or surveys an existing repository) and emits a
-coherent set of markdown artifacts to feed to a coding assistant, using the
-host session's auth — no separate API key required. The skills also run in
-omp. A Codex plugin (`plugin/decompose-codex/`) ships the 0.2.0 prompt set.
-A standalone Rust CLI, now deprecated and frozen at manifest v2, drives the
+A Claude Code and Codex plugin (`/decompose` and `/retrofit`, or
+`$decompose` and `$retrofit` in Codex) that interviews a developer about an
+app idea (or surveys an existing repository) and emits a coherent set of
+markdown artifacts to feed to a coding assistant, using the host session's
+auth — no separate API key required. The skills also run in omp. A
+standalone Rust CLI, now deprecated and frozen at manifest v2, drives the
 0.2.0 interview against the Anthropic or OpenAI API.
 
 ## Goal
@@ -68,9 +68,14 @@ prompts (`crates/decomposer-core/src/prompts/frozen/`) because the plugin
 prompts now reference a category and artifacts its JSON schemas and
 `ArtifactKind` set don't model, and it prints a deprecation warning.
 
-**Codex plugin** (`plugin/decompose-codex/`, added 2026-06-02) carries its
-own copy of the 0.2.0 prompts and SKILL.md, writes manifest v2, and has not
-picked up the 0.3.0 changes.
+**Codex plugin:** since 0.3.0 the Codex plugin is the same directory as the
+Claude Code one — `plugin/decompose/.codex-plugin/plugin.json` (name
+`decompose-codex`, so existing Codex installs upgrade) next to
+`.claude-plugin/plugin.json`. The June version (`plugin/decompose-codex/`)
+kept its own copy of the prompts; it is gone. A symlinked copy doesn't work:
+`codex plugin add` copies the plugin directory into its cache and drops
+symlinks (verified with Codex CLI 0.153.3), so the skills must be real files
+in one directory.
 
 **v2 Claude Code plugin** shipped at `plugin/decompose/`, validated on two
 live runs (a Rust CLI tool, a NeoForge Minecraft mod). The plugin uses
@@ -160,7 +165,8 @@ consistency.** Do not collapse to all-parallel.
    alternatives go in the key-decisions section. Transcript-stated user
    preferences are hard constraints; architect commits only on what the
    user deferred.
-3. **FILE_TREE, AGENTS.md, TASKS** (plus the omp profile for omp/both)
+3. **FILE_TREE, AGENTS.md, TASKS** (plus the omp profile when the target
+   harnesses include omp)
    in parallel, each given PRD + ARCHITECTURE as prior context, instructed
    to "honor every concrete decision ARCHITECTURE.md committed to." (v1:
    FILE_TREE, CLAUDE.md, TASKS.)
@@ -176,8 +182,8 @@ object per line both directions:
 
 ### Plugin — self-contained (no binary)
 
-The Claude Code plugin at `plugin/decompose/` does everything in the host
-conversation, with no `decomposer` binary call:
+The plugin at `plugin/decompose/` (Claude Code and Codex) does everything
+in the host conversation, with no `decomposer` binary call:
 
 - **Prompts** ship as files under
   `plugin/decompose/skills/decompose/prompts/` (`interviewer.md`,
@@ -240,10 +246,6 @@ Tracked here so they don't get lost between sessions.
   key-decisions; no outer fences), and (c) the hand-written `manifest.json`
   deserialized into the real `Manifest` type and round-tripped. The
   marketplace form is now unblocked.
-- **Bring `decompose-codex` up to 0.3.0.** It still ships its own copy of
-  the 0.2.0 prompts (CLAUDE.md plus an identical AGENTS.md, manifest v2).
-  Porting means sharing the `decompose` prompt files rather than copying
-  them again, plus Codex-specific SKILL.md wording for the omp-only steps.
 - **Remove the deprecated CLI crates.** The v1 parity, prompt-caching and
   extra-provider follow-ups were dropped with the deprecation. Deleting
   `crates/` (and the Cargo workspace) is one separable commit once nobody

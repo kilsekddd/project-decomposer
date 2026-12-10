@@ -1,7 +1,7 @@
 ---
 name: retrofit
 description: |
-  Bring an existing repository's agent context up to the decompose brief's standard — an AGENTS.md (with a CLAUDE.md stub) under 100 lines built from the repo's real commands, golden files and quarantine dirs, a strictness gap report, and omp enforcement files when the repo targets omp. Use when the user wants to retrofit, onboard, or standardize AI-assistant context for an existing project, or invokes /retrofit.
+  Bring an existing repository's agent context up to the decompose brief's standard — an AGENTS.md (with a CLAUDE.md stub) under 100 lines built from the repo's real commands, golden files and quarantine dirs, a strictness gap report, and omp enforcement files when the repo targets omp. Use when the user wants to retrofit, onboard, or standardize AI-assistant context for an existing project, or invokes /retrofit or $retrofit.
 ---
 
 # retrofit
@@ -15,7 +15,7 @@ key.
 This skill reuses prompt files from the sibling `decompose` skill:
 `render_agents_md.md`, `render_omp_profile.md` and
 `strictness_reference.md` in `../decompose/prompts/` (relative to this
-SKILL.md). Read them with the Read tool and treat them as instructions.
+SKILL.md). Read them when their step comes and treat them as instructions.
 
 Ground rules:
 
@@ -82,7 +82,7 @@ Ask one question at a time, each under 25 words, at most eight in total.
 Where the survey already settles an item, ask for confirmation instead of
 an open question; skip it only when nothing is in doubt.
 
-1. **Target harness:** Claude Code, omp, or both.
+1. **Target harnesses:** any combination of Claude Code, Codex and omp.
 2. **Architecture:** "New work follows the existing <surveyed
    organization> — confirm?" A feature-shaped app with no clear
    organization may adopt vertical slices for new features only.
@@ -107,7 +107,7 @@ Record each answer as `{item, question, answer}`.
    result exceeds 100 lines, move the overflow into
    `docs/agents/<topic>.md` files, each referenced by one line ("Read
    docs/agents/<topic>.md before changing <area>.") — never truncate.
-2. **omp files** (target harness omp or both). Read
+2. **omp files** (target harnesses include omp). Read
    `../decompose/prompts/render_omp_profile.md` and
    `../decompose/prompts/strictness_reference.md`, and render from the
    survey and the answers.

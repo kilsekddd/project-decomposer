@@ -1,5 +1,5 @@
 Write the omp enforcement files for this project. Use this prompt only when
-the target harness is omp or both.
+the target harnesses include omp.
 
 Why these files exist: omp task subagents do not receive AGENTS.md, but
 they do receive CLAUDE.md (and the AGENTS.md text it imports) and

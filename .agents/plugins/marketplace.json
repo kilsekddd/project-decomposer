@@ -8,7 +8,7 @@
       "name": "decompose-codex",
       "source": {
         "source": "local",
-        "path": "./plugin/decompose-codex"
+        "path": "./plugin/decompose"
       },
       "policy": {
         "installation": "AVAILABLE",

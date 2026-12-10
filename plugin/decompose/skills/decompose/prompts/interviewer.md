@@ -48,10 +48,10 @@ shapes:
 
 For the `quality` category, resolve each of these items:
 
-1. **Target harness** — which coding agent will build the project: Claude
-   Code, omp (Oh My Pi), or both. This decides whether the omp enforcement
-   files are produced. Ask it explicitly unless the developer already said;
-   never assume it.
+1. **Target harnesses** — which coding agents will build the project: any
+   combination of Claude Code, Codex and omp (Oh My Pi). This decides
+   whether the omp enforcement files are produced. Ask it explicitly unless
+   the developer already said; never assume it.
 2. **Architecture style** — feature-shaped apps (several user-facing
    features, each spanning UI/handler, logic and data) default to vertical
    slices in a modular monolith; libraries, games, engines, compilers,

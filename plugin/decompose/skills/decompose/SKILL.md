@@ -1,7 +1,7 @@
 ---
 name: decompose
 description: |
-  Turn a vague app idea into a coherent starting brief — PRD, Architecture, File Tree, AGENTS.md (with a CLAUDE.md stub), and Tasks markdown, plus omp enforcement files when the project targets omp — via a focused interview. Use when the user is starting a new project, scaffolding from an idea, asks to decompose or plan a project, or explicitly invokes /decompose.
+  Turn a vague app idea into a coherent starting brief — PRD, Architecture, File Tree, AGENTS.md (with a CLAUDE.md stub), and Tasks markdown, plus omp enforcement files when the project targets omp — via a focused interview. Use when the user is starting a new project, scaffolding from an idea, asks to decompose or plan a project, or explicitly invokes /decompose or $decompose.
 ---
 
 # project-decomposer
@@ -10,14 +10,15 @@ Run a short interview, then render the canonical artifacts (PRD.md,
 ARCHITECTURE.md, FILE_TREE.md, AGENTS.md, CLAUDE.md, TASKS.md), the omp
 enforcement files when the target harness includes omp, and
 `manifest.json` into `./decomposed/{slug}/`. Then offer to promote the live
-files to the repo root. **You** (this conversation) do all the work: the
-prompt templates ship as files inside this skill, and you read them, run
-the interview, render the bodies, and write the files yourself. No external
-binary and no separate API key are required.
+files to the repo root. **You** (the host conversation — Claude Code, Codex
+or omp) do all the work: the prompt templates ship as files inside this
+skill, and you read them, run the interview, render the bodies, and write
+the files yourself. No external binary and no separate API key are
+required.
 
 The prompt files live in the `prompts/` directory next to this SKILL.md.
-Read them with the Read tool; treat each file's contents as your
-instructions for that step, not as text to echo to the user.
+Read each one when its step comes; treat its contents as your instructions
+for that step, not as text to echo to the user.
 
 | Prompt file | Used in |
 |---|---|
@@ -25,7 +26,7 @@ instructions for that step, not as text to echo to the user.
 | `render_prd.md` | Phase 2, Stage 1 |
 | `render_architecture.md` | Phase 2, Stage 2 (with `strictness_reference.md`) |
 | `render_file_tree.md`, `render_agents_md.md`, `render_tasks.md` | Phase 2, Stage 3 |
-| `render_omp_profile.md` | Phase 2, Stage 3, only for target harness omp/both (with `strictness_reference.md`) |
+| `render_omp_profile.md` | Phase 2, Stage 3, only when the target harnesses include omp (with `strictness_reference.md`) |
 | `strictness_reference.md` | Reference input, never rendered on its own |
 
 ## Preflight
@@ -58,9 +59,9 @@ instructions for that step, not as text to echo to the user.
 4. The `quality` category decides how the project proves its own work. Its
    seven items (target harness, architecture style, boundary enforcement,
    verification gate, test discipline, escape-hatch policy, review mode)
-   take the same four answer shapes. The **target harness** (Claude Code,
-   omp, or both) must be stated by the user or by the idea — it decides
-   which files you write.
+   take the same four answer shapes. The **target harnesses** (any
+   combination of Claude Code, Codex and omp) must be stated by the user or
+   by the idea — they decide which files you write.
 5. **Before stopping, walk the commitment checklist deliberately** — don't
    assume any item is irrelevant just because it didn't come up:
    - For each of the ten categories, you should be able to point to
@@ -115,7 +116,7 @@ sections.
 
 **Stage 3 (parallel) — FILE_TREE, AGENTS.md, TASKS, and the omp profile.**
 Read `prompts/render_file_tree.md`, `prompts/render_agents_md.md`, and
-`prompts/render_tasks.md`; when the target harness is omp or both, also
+`prompts/render_tasks.md`; when the target harnesses include omp, also
 read `prompts/render_omp_profile.md` (with `prompts/strictness_reference.md`).
 Render each body using **both** the PRD and ARCHITECTURE bodies as prior
 context. Each prompt says to honor every concrete decision ARCHITECTURE.md
@@ -138,7 +139,7 @@ single hyphen, and trimming leading/trailing hyphens (e.g. `diffrep` →
 ever committed, fall back to slugifying the user's one-line idea the same
 way. The output directory is `./decomposed/{slug}/`.
 
-Write each file with the Write tool:
+Write each file:
 
 - `./decomposed/{slug}/PRD.md`
 - `./decomposed/{slug}/ARCHITECTURE.md`
@@ -150,7 +151,7 @@ Write each file with the Write tool:
   CLAUDE.md over AGENTS.md, and its task subagents drop files named
   AGENTS.md, so they receive AGENTS.md's text only through this import.
 - `./decomposed/{slug}/TASKS.md`
-- Target harness omp or both: split the omp profile body at its
+- Target harnesses include omp: split the omp profile body at its
   `===== FILE: <path> =====` lines and write each file to
   `./decomposed/{slug}/<path>` (`.omp/RULES.md`, `.omp/rules/<name>.md`,
   and `WATCHDOG.yml` when the review mode uses an advisor).
@@ -164,10 +165,10 @@ category/kind values, and `version: 3`):
   "version": 3,
   "slug": "<slug>",
   "idea": "<the user's original one-line idea>",
-  "provider": "<harness running this skill: claude-code or omp>",
+  "provider": "<host running this skill: claude-code, codex or omp>",
   "model": "<model id if you know it, else the same value as provider>",
   "created_at": "<current UTC time, RFC 3339, e.g. 2026-05-31T17:45:00Z>",
-  "harness": "<target harness from the interview: claude-code, omp or both>",
+  "harness": ["<each target harness from the interview: claude-code, codex, omp>"],
   "session": {
     "idea": "<same one-line idea>",
     "slug": "<slug>",
@@ -197,7 +198,8 @@ category/kind values, and `version: 3`):
 Category values in `transcript` must be snake_case from the set: `problem`,
 `users`, `scope`, `non_goals`, `data_model`, `interfaces`, `stack`,
 `constraints`, `risks`, `quality`. List only artifacts you actually wrote:
-the `omp_*` and `watchdog` entries appear only for omp/both, with one
+the `omp_*` and `watchdog` entries appear only when `harness` includes
+`omp`, with one
 `omp_ttsr_rule` entry per rule file (the template shows a TypeScript + Rust
 project). The `artifacts[].path` values are relative to the current
 working directory.
@@ -208,7 +210,8 @@ Show the user the manifest path and the list of files written.
 
 Ask whether to copy the live files to the repo root (the current working
 directory): PRD.md, ARCHITECTURE.md, FILE_TREE.md, AGENTS.md, CLAUDE.md,
-TASKS.md, and for omp/both the `.omp/` files and `WATCHDOG.yml`. If the user
+TASKS.md, and, when the target harnesses include omp, the `.omp/` files and
+`WATCHDOG.yml`. If the user
 agrees, for each file:
 
 - Target absent: copy it.
@@ -224,7 +227,7 @@ In the root AGENTS.md only (never the snapshot), add one line under
 References: "`decomposed/{slug}/` is the frozen original brief; edit the
 root copies." Keep the file within 100 lines.
 
-If omp files were promoted (target harness omp or both) and `omp` is on the
+If omp files were promoted and `omp` is on the
 PATH, run `omp ttsr list --json` from the repo root and confirm each
 project rule's `path` is under `.omp/rules/` (a user-level copy of the same
 rule shares its name, so the plain listing can't tell them apart). Report what was
@@ -235,7 +238,8 @@ conversation can pick up from the brief.
 
 - This skill is fully self-contained: it reads the bundled prompt files and
   writes the artifacts itself. There is no `decomposer` binary on the plugin
-  path and no `ANTHROPIC_API_KEY` requirement.
+  path and no provider API key requirement. The same plugin directory
+  serves Claude Code (`.claude-plugin/`) and Codex (`.codex-plugin/`).
 - The standalone Rust CLI in the same repo is deprecated and frozen: it
   compiles a copy of the 0.2.0 prompts (nine categories, CLAUDE.md plus an
   identical AGENTS.md, manifest v2) and is not involved here.

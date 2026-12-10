@@ -57,22 +57,25 @@ changes only agent context files and shows a diff before every write.
 
 ### As a Codex plugin
 
-`plugin/decompose-codex/` runs the interview inside a Codex conversation,
-with no separate API key. Install the marketplace from this repo's
-`.agents/plugins/marketplace.json`, then install `decompose-codex`. Codex
-CLI doesn't expose skills as bare slash commands; use the skill picker,
-mention the skill, or a custom prompt:
+The same `plugin/decompose/` directory is also a Codex plugin (its
+`.codex-plugin/plugin.json` names it `decompose-codex`), so Codex gets the
+same two skills and prompts with no separate copy. Install the marketplace
+from this repo's `.agents/plugins/marketplace.json`, then install
+`decompose-codex`:
+
+```sh
+codex plugin marketplace add kilsekddd/project-decomposer
+codex plugin add decompose-codex@project-decomposer
+```
+
+Codex CLI doesn't expose skills as bare slash commands; use the skill
+picker or mention the skill:
 
 ```text
 /skills
 $decompose
-/prompts:decompose "a tiny app that tracks pantry inventory from grocery receipts"
+$retrofit
 ```
-
-The Codex plugin still ships the 0.2.0 prompt set: nine categories,
-`CLAUDE.md` plus an identical `AGENTS.md`, manifest v2. It has not picked
-up the `quality` category, the verification contract, the omp profile or
-`/retrofit` yet.
 
 ### Standalone Rust CLI (deprecated)
 
@@ -221,9 +224,10 @@ Rust workspace, two crates plus host-session plugins:
   reference). `skills/retrofit/` reuses those prompts for existing
   repositories. The plugin routes LLM calls through the host conversation
   and writes the artifacts itself — no binary on this path.
-- **`plugin/decompose-codex/`** — self-contained Codex plugin: Codex
-  manifest, skill body, and its own bundled copy of the 0.2.0 prompts;
-  writes the manifest v2 artifact set.
+- **`.codex-plugin/plugin.json`** inside `plugin/decompose/` makes the
+  same directory a Codex plugin (`decompose-codex`); Codex copies the
+  plugin directory on install and drops symlinks, so the two hosts share
+  one real directory rather than a linked copy.
 - **`decomposer-core`** (deprecated) — engine, session, providers
   (Anthropic + OpenAI), render orchestration, manifest v2 schema. Compiles
   in its own frozen copy of the 0.2.0 prompts (`src/prompts/frozen/`).
