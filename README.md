@@ -52,8 +52,10 @@ type `/decompose`. The skills also run unchanged in
 For an existing repository, run `/retrofit` instead: it surveys the repo's
 real commands, layout and context files, asks a few questions (golden
 files, legacy directories, test discipline), and writes an `AGENTS.md`
-built from what the repo actually does, plus a strictness gap report. It
-changes only agent context files and shows a diff before every write.
+built from what the repo actually does, plus a strictness gap report. For
+omp it also tests each stream rule against the existing code and turns off
+rules that would fire on data rather than real suppressions. It changes
+only agent context files and shows a diff before every write.
 
 ### As a Codex plugin
 

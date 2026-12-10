@@ -142,7 +142,11 @@ exemptions (unwrap, unsafe without SAFETY, `any`, dynamic calls) stays in
 the lint config above; a regex sees only the edit, not the surrounding
 file, and would fire on correct code. `repeatMode: after-gap` keeps a rule
 live for the whole session (the default `once` would silence it after its
-first hit). omp already ships `ts-no-any` for TypeScript.
+first hit). omp already ships `ts-no-any` for TypeScript. A repository
+whose code is *about* suppressions (a linter, a defect detector) contains
+these tokens as data; `/retrofit` tests each rule with
+`omp ttsr scan --rule` before installing it and disables the ones that
+fire on data.
 
 Languages with a rule here: Rust, TypeScript/JavaScript, Python, Dart, C#,
 C/C++. Go needs none (nolintlint enforces the justified form).

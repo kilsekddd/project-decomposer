@@ -110,7 +110,26 @@ Record each answer as `{item, question, answer}`.
 2. **omp files** (target harnesses include omp). Read
    `../decompose/prompts/render_omp_profile.md` and
    `../decompose/prompts/strictness_reference.md`, and render from the
-   survey and the answers.
+   survey and the answers. Then test every stream rule before installing
+   it: write the rendered rule files to a temporary directory and, from the
+   repository root, run `omp ttsr scan --json --rule <tmp>/<name>.md .` for
+   each one (`--rule` evaluates that file alone, ignoring installed rules
+   and config). Read each matched file and classify the hits:
+   - **Generated, fixture or sample files** (e.g. flutter_rust_bridge or
+     freezed output, `tests/fixtures/`): ignore them; agents don't hand-edit
+     them.
+   - **Real suppressions** (an actual `#[allow(`, a bare `# noqa`): keep the
+     rule. They belong to the baseline, and the rule's body already tells
+     the agent to leave existing lines it re-emits alone.
+   - **Data** (the token sits in a string literal, regex, test input or
+     documentation because the code is *about* suppressions, as in a linter
+     or a defect detector): the rule would interrupt legitimate edits there.
+     Drop that rule's project copy and add its name to `ttsr.disabledRules`
+     in `.omp/config.yml` (merged into any existing config), with a
+     one-line comment saying why. That also silences a user-level copy of
+     the same rule in this repository.
+
+   If `omp` isn't on the PATH, skip the scan and say so.
 3. **Strictness gap report.** Per language: the missing settings from the
    reference as exact config snippets, the suppression baseline counts,
    and a ratchet plan — turn new rules on as warnings, record the baseline,
@@ -140,7 +159,8 @@ alone, and commit a pre-existing untracked file you merged into (e.g.
   the user keeps it, the stub arrangement won't take effect — say so.
 - Nested context files deeper in the tree stay where they are; list them
   under References in AGENTS.md.
-- omp files: write `.omp/RULES.md` and `.omp/rules/*.md`. Merge into an
+- omp files: write `.omp/RULES.md`, the `.omp/rules/*.md` files that
+  passed the scan, and any `ttsr.disabledRules` entry in `.omp/config.yml`. Merge into an
   existing `WATCHDOG.yml` (keep its advisors, add or update `FinalReviewer`
   / `BoundaryWatchdog`) instead of replacing it.
 
@@ -152,6 +172,7 @@ alone, and commit a pre-existing untracked file you merged into (e.g.
   test suite without asking.
 - omp: `omp ttsr list --json`, run from the repository root, lists each
   project rule with a `path` under `.omp/rules/` (user-level copies share
-  the names, so the plain listing can't tell them apart).
+  the names, so the plain listing can't tell them apart) and lists no rule
+  named in `ttsr.disabledRules`.
 - Report the files written and moved, and the strictness gaps left for a
   follow-up.
