@@ -146,6 +146,10 @@ async fn main() -> ExitCode {
 
 async fn run() -> Result<()> {
     let cli = Cli::parse();
+    eprintln!(
+        "warning: the standalone decomposer CLI is deprecated and frozen at manifest v2; \
+         use the /decompose skill (plugin/decompose) for current briefs."
+    );
 
     if let Some(cmd) = cli.command {
         return run_subcommand(cmd);
