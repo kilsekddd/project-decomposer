@@ -1,41 +1,78 @@
 # project-decomposer
 
-A Rust CLI that interviews a developer about an app idea via an
-LLM-driven adaptive quiz, then emits a coherent set of six markdown
-artifacts to feed to a coding assistant. Ships a Claude Code plugin
-(`/decompose`) that runs the interview inside an existing Claude Code
-session, using the host session's auth — no separate API key required.
+A Claude Code plugin (`/decompose`, `/retrofit`) that interviews a
+developer about an app idea (or surveys an existing repository) and emits a
+coherent set of markdown artifacts to feed to a coding assistant, using the
+host session's auth — no separate API key required. The skills also run in
+omp. A Codex plugin (`plugin/decompose-codex/`) ships the 0.2.0 prompt set.
+A standalone Rust CLI, now deprecated and frozen at manifest v2, drives the
+0.2.0 interview against the Anthropic or OpenAI API.
 
 ## Goal
 
 Turn "I have a vague app idea" into a grounded starting point for an AI
-coding assistant in one short interview. The six artifacts are designed
-to be dropped into an empty project directory and read by an assistant
-(e.g. Claude Code) as the canonical brief:
+coding assistant in one short interview. The artifacts are designed to be
+dropped into an empty project directory and read by an assistant as the
+canonical brief:
 
 - `PRD.md` — problem, users, goals, non-goals, user journeys, success
   criteria.
-- `ARCHITECTURE.md` — high-level shape, components, data model,
-  external surfaces, key decisions + rejected alternatives, open
-  questions. The canonical resolver for every concrete decision
-  (project shape, language, stack, persistence, interfaces,
-  deployment, naming).
+- `ARCHITECTURE.md` — high-level shape, architecture style and boundary
+  enforcement, components, data model, external surfaces, verification
+  contract, key decisions + rejected alternatives, open questions. The
+  canonical resolver for every concrete decision (project shape, language,
+  stack, persistence, interfaces, deployment, naming, quality).
 - `FILE_TREE.md` — directory layout with one-line per-path responsibilities.
-- `CLAUDE.md` — short, declarative guidance for an AI assistant: stack,
-  conventions, things to avoid, run/build/test.
-- `AGENTS.md` — the same project guidance for Codex and other
-  AGENTS-aware coding agents.
+- `AGENTS.md` — at most 100 lines of declarative guidance for an AI
+  assistant: commands, layout and boundaries, workflow and test discipline,
+  escape-hatch policy, canonical examples, things to avoid.
+- `CLAUDE.md` — the one-line stub `@AGENTS.md`.
 - `TASKS.md` — ordered checkbox build plan grouped by milestones, with
-  file-touch annotations.
+  file-touch annotations and a `Done when:` criterion per task.
+- omp profile (only when the project targets omp): `.omp/RULES.md`,
+  `.omp/rules/*.md` stream rules, and `WATCHDOG.yml` when the review mode
+  uses an advisor.
 
-Plus `manifest.json` capturing the session, model, transcript, readiness
-summary, and artifact paths.
+Plus `manifest.json` (v3) capturing the session, model, target harness,
+transcript, readiness summary, and artifact paths.
 
 ## Status
 
-**v1 standalone CLI** is functional and end-to-end smoke-tested on Opus 4.7.
+**v0.3.0 plugin (2026-12-10)** folds in the useful parts of an external
+"AI-native best practices" review, minus its machinery that didn't work on
+omp:
 
-**v2 Claude Code plugin** ships at `plugin/decompose/`, validated on two
+- A tenth interview category, `quality`: target harness, architecture
+  style and boundary enforcement, verification gate, test discipline,
+  escape-hatch policy, review mode.
+- ARCHITECTURE gains "Architecture style and boundaries" (vertical slices
+  by default for feature-shaped apps, style-per-shape otherwise, the
+  enforcing tool named) and "Verification contract" sections, informed by
+  `prompts/strictness_reference.md`.
+- TASKS gets `Done when:` criteria, test-first ordering for test-first
+  areas, a Milestone 1 verification setup, and a golden-files task.
+- `CLAUDE.md` becomes a stub importing `AGENTS.md`. Verified in omp:
+  with both files at the root, omp loads only `CLAUDE.md`, and the
+  `@AGENTS.md` import expands inline. omp task subagents drop files named
+  `AGENTS.md` but keep `CLAUDE.md` and imported text, so the stub is what
+  gets the brief to subagents.
+- omp profile output, an offer-to-promote step, manifest v3. (Manifest v2,
+  from the June Codex parity work, added `AGENTS.md` as a verbatim copy of
+  `CLAUDE.md`; v3 makes `AGENTS.md` canonical and `CLAUDE.md` the stub, and
+  adds `harness`, the `quality` category and the omp artifact kinds.)
+- `/retrofit` skill for existing repositories.
+
+**Standalone CLI** is deprecated: functional and end-to-end smoke-tested on
+Opus 4.7, but frozen at manifest v2. It compiles its own copy of the 0.2.0
+prompts (`crates/decomposer-core/src/prompts/frozen/`) because the plugin
+prompts now reference a category and artifacts its JSON schemas and
+`ArtifactKind` set don't model, and it prints a deprecation warning.
+
+**Codex plugin** (`plugin/decompose-codex/`, added 2026-06-02) carries its
+own copy of the 0.2.0 prompts and SKILL.md, writes manifest v2, and has not
+picked up the 0.3.0 changes.
+
+**v2 Claude Code plugin** shipped at `plugin/decompose/`, validated on two
 live runs (a Rust CLI tool, a NeoForge Minecraft mod). The plugin uses
 the host Claude conversation as the model — no `ANTHROPIC_API_KEY`
 required on the plugin path. Slug, summary, and artifact rendering all
@@ -46,13 +83,11 @@ refactor): it ships the canonical prompt templates under
 `skills/decompose/prompts/` and reads them + writes the artifacts and
 `manifest.json` itself via the host conversation's Read/Write tools. It
 no longer shells out to the `decomposer` binary at all — there is no
-native dependency on the plugin path. The standalone CLI compiles in the
-same prompt files via `include_str!`, so there's exactly one copy and the
-two products can't drift. **Re-validated** with a cold live run
+native dependency on the plugin path. **Re-validated** with a cold live run
 (`water-logged`, a water-intake CLI) on 2026-05-31: the model read the
 bundled prompts, the 3-stage render held cross-artifact consistency, and
 the hand-written `manifest.json` deserialized cleanly into the real
-`Manifest` serde type (round-trip verified).
+`Manifest` serde type (round-trip verified, manifest v1).
 
 What works:
 
@@ -73,7 +108,7 @@ What works:
   (The CLI retains `prompts` / `write-artifacts` subcommands as a generic
   external-driver surface, now unused by the plugin.)
 
-What's been verified live (across PRD, ARCH, FILE_TREE, CLAUDE.md, AGENTS.md, TASKS):
+What's been verified live (across PRD, ARCH, FILE_TREE, CLAUDE.md, TASKS):
 
 - Cross-artifact name consistency — slug derives from the committed
   project name via `Session::rename`, not from the user's vague idea
@@ -95,41 +130,42 @@ What's been verified live (across PRD, ARCH, FILE_TREE, CLAUDE.md, AGENTS.md, TA
 
 ## Architecture
 
-Cargo workspace, two crates:
+The plugin at `plugin/decompose/` is the maintained product; the Cargo
+workspace holds the deprecated standalone CLI:
 
-- `decomposer-core` (library) — engine, session, provider trait,
-  Anthropic + OpenAI impls, render orchestration, manifest. Compiles in
-  the prompt templates from the plugin tree via `include_str!`, and
-  exposes `pub fn interviewer_prompt()` / `pub fn render_prompt(kind)` for
-  the standalone CLI's own subcommands.
-- `decomposer-cli` (binary) — thin wrapper: argv parsing, TTY/JSON I/O,
-  filesystem side of artifact writing. Also carries `prompts` /
-  `write-artifacts` subcommands as a generic external-driver surface (the
-  Claude Code plugin no longer uses them).
+- `decomposer-core` (library, deprecated) — engine, session, provider
+  trait, Anthropic + OpenAI impls, render orchestration, manifest v2.
+  Compiles in its frozen copy of the 0.2.0 prompts (`src/prompts/frozen/`) via
+  `include_str!`, and exposes `pub fn interviewer_prompt()` /
+  `pub fn render_prompt(kind)` for the CLI's own subcommands.
+- `decomposer-cli` (binary, deprecated) — thin wrapper: argv parsing,
+  TTY/JSON I/O, filesystem side of artifact writing. Also carries `prompts`
+  / `write-artifacts` subcommands as a generic external-driver surface.
 
-The headless-lib + thin-CLI split was originally what made the v2 plugin
-viable; after the binary-decoupling refactor the plugin shares only the
-prompt *text* with the CLI (via `include_str!`), not the Rust logic. The
-split still structures the standalone CLI cleanly.
+The plugin and the CLI shared prompt text through a cross-tree
+`include_str!` through plugin 0.2.0; the 0.3.0 prompts diverged (manifest
+v3), so the CLI keeps its own frozen copy.
 
 ### Render contract — 3 stages, not parallel
 
-`engine::render_all` (v1) and the plugin's Phase 2 (v2) both run renders
-in three sequential stages. **Load-bearing for cross-artifact consistency.**
-Do not collapse to all-parallel.
+The plugin's Phase 2 (and `engine::render_all` in the frozen v1 CLI) runs
+renders in three sequential stages. **Load-bearing for cross-artifact
+consistency.** Do not collapse to all-parallel.
 
 1. **PRD** alone. Establishes names, scope, non-goals from the
    transcript.
 2. **ARCHITECTURE** with PRD as prior context. Required to pin every
-   ambiguity the PRD leaves open. The prompt explicitly bans "X or Y"
-   hedging in the doc body — rejected alternatives go in the
-   key-decisions section. Transcript-stated user preferences are hard
-   constraints; architect commits only on what the user deferred.
-3. **FILE_TREE, CLAUDE.md, TASKS** in parallel, each given PRD +
-   ARCHITECTURE as prior context, instructed to "honor every concrete
-   decision ARCHITECTURE.md committed to."
+   ambiguity the PRD leaves open, including the quality decisions. The
+   prompt explicitly bans "X or Y" hedging in the doc body — rejected
+   alternatives go in the key-decisions section. Transcript-stated user
+   preferences are hard constraints; architect commits only on what the
+   user deferred.
+3. **FILE_TREE, AGENTS.md, TASKS** (plus the omp profile for omp/both)
+   in parallel, each given PRD + ARCHITECTURE as prior context, instructed
+   to "honor every concrete decision ARCHITECTURE.md committed to." (v1:
+   FILE_TREE, CLAUDE.md, TASKS.)
 
-### v1 `--json` protocol
+### v1 `--json` protocol (deprecated CLI)
 
 Used by external drivers other than the Claude Code plugin. One JSON
 object per line both directions:
@@ -138,7 +174,7 @@ object per line both directions:
 - In: `{"type":"answer", "text":"..."}`
 - Out (terminal): `{"type":"done", "manifest_path":"..."}`
 
-### v2 plugin — self-contained (no binary)
+### Plugin — self-contained (no binary)
 
 The Claude Code plugin at `plugin/decompose/` does everything in the host
 conversation, with no `decomposer` binary call:
@@ -146,26 +182,30 @@ conversation, with no `decomposer` binary call:
 - **Prompts** ship as files under
   `plugin/decompose/skills/decompose/prompts/` (`interviewer.md`,
   `render_prd.md`, `render_architecture.md`, `render_file_tree.md`,
-  `render_claude_md.md`, `render_tasks.md`). SKILL.md instructs the model
-  to Read them as instructions. These same files are the standalone CLI's
-  prompts too, pulled in via `include_str!` — one source of truth.
+  `render_agents_md.md`, `render_tasks.md`, `render_omp_profile.md`, and
+  the `strictness_reference.md` input). SKILL.md instructs the model to
+  Read them as instructions. The `retrofit` skill reuses
+  `render_agents_md.md`, `render_omp_profile.md` and
+  `strictness_reference.md` from `../decompose/prompts/`.
+- **The omp stream rules** live once, in `strictness_reference.md`. The
+  omp profile copies them verbatim into a project's `.omp/rules/`; the
+  same files installed at user level (`~/.omp/agent/rules/`) share their
+  names, so a project copy overrides rather than double-fires.
 - **Artifact + manifest writing** is done by the model with the Write
   tool. SKILL.md specifies the slug rule, the `./decomposed/{slug}/`
-  layout, and the exact `manifest.json` shape (`version: 2`, snake_case
-  category/kind values, and both `claude_md` and `agents_md` guidance
-  artifacts). The `Manifest` shape on disk stays the contract — it's now
-  mirrored in SKILL.md prose and must be kept in sync with `manifest.rs` /
-  `session.rs` if those structs change.
+  layout, the exact `manifest.json` v3 shape (snake_case category/kind
+  values, `harness`, the `quality` category, `agents_md` and omp artifact
+  kinds), and the promote step. SKILL.md is now the only definition of
+  manifest v3; the Rust `Manifest` type stays at v2.
 
 The plugin renders bodies via the host Claude conversation (so session
 auth is inherited for free) and orchestrates the 3-stage order
 explicitly.
 
-**Legacy external-driver surface:** the CLI still has `decomposer prompts
-<kind>` and `decomposer write-artifacts ...` subcommands (flat JSON in,
-writes artifacts + manifest). They're no longer on the plugin path but
-remain as a generic non-Claude-Code driver contract. If they're not worth
-maintaining, removing them + their docs is a clean separable follow-up.
+**Legacy external-driver surface:** the deprecated CLI still has
+`decomposer prompts <kind>` and `decomposer write-artifacts ...`
+subcommands (flat JSON in, writes v1 artifacts + manifest). Removing the
+crates entirely is a clean separable follow-up.
 
 ## Cost & latency shape
 
@@ -200,19 +240,14 @@ Tracked here so they don't get lost between sessions.
   key-decisions; no outer fences), and (c) the hand-written `manifest.json`
   deserialized into the real `Manifest` type and round-tripped. The
   marketplace form is now unblocked.
-- **v1 ↔ v2 parity audit.** The interactive standalone path
-  (`decomposer "<idea>"`) doesn't surface a "what should the project be
-  called" question, so the slug still derives from the idea string
-  rather than the committed name. The new prompts (stack category,
-  checklist review, idea-covers-category) propagate fine because
-  they're just text, but the engine doesn't know about `--name`. Worth
-  a small interactive-flow patch.
-- **Prompt caching on v1 renders.** Each of the 3 leaf renders re-sends
-  ~6–10 kB of PRD+ARCH context with no cache breakpoint. Adding
-  `cache_control: ephemeral` on the system prompts plus the PRD/ARCH
-  prior blocks would cut v1 render cost by roughly 30–50% per session
-  (Anthropic only; plugin path is host-conversation so it doesn't
-  benefit).
+- **Bring `decompose-codex` up to 0.3.0.** It still ships its own copy of
+  the 0.2.0 prompts (CLAUDE.md plus an identical AGENTS.md, manifest v2).
+  Porting means sharing the `decompose` prompt files rather than copying
+  them again, plus Codex-specific SKILL.md wording for the omp-only steps.
+- **Remove the deprecated CLI crates.** The v1 parity, prompt-caching and
+  extra-provider follow-ups were dropped with the deprecation. Deleting
+  `crates/` (and the Cargo workspace) is one separable commit once nobody
+  relies on `decomposer --resume` for old v1/v2 manifests.
 - **Diversity testing.** Run `/decompose` cold on a few more idea
   shapes — a library, a web service, a one-off script — to stress-test
   whether the checklist-review and idea-covers-category rules hold
@@ -221,9 +256,6 @@ Tracked here so they don't get lost between sessions.
   `--resume <manifest>`; the plugin path currently has no equivalent.
   If a user wants to revise after seeing the output they have to re-run
   from scratch.
-- **More providers.** v1's `LlmClient` trait has Anthropic + OpenAI.
-  Adding a third provider (e.g. local Ollama, Bedrock) is a contained
-  task under `crates/decomposer-core/src/provider/`.
 - **Submit to the `claude-community` marketplace.** ✅ **SUBMITTED
   2026-05-31** via the in-app form. Now awaiting Anthropic's review; on
   approval the plugin is SHA-pinned into the community catalog and the

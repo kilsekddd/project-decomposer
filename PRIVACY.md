@@ -12,9 +12,13 @@ third-party services.
 - Your interview answers are processed by the host conversation solely to
   generate the output documents. The plugins add no separate processing or
   transmission.
-- All output — `PRD.md`, `ARCHITECTURE.md`, `FILE_TREE.md`, `CLAUDE.md`,
-  `AGENTS.md`, `TASKS.md`, and `manifest.json` — is written to your local filesystem
-  under `./decomposed/{slug}/`. Nothing is uploaded or shared by either plugin.
+- All output — `PRD.md`, `ARCHITECTURE.md`, `FILE_TREE.md`, `AGENTS.md`,
+  `CLAUDE.md`, `TASKS.md`, `manifest.json`, and for omp projects the `.omp/`
+  files and `WATCHDOG.yml` — is written to your local filesystem under
+  `./decomposed/{slug}/`, and copied to the repository root only if you
+  accept the promote step. `/retrofit` writes agent context files in your
+  repository only after you approve each diff. Nothing is uploaded or
+  shared by either plugin.
 
 ## What the plugins do NOT do
 

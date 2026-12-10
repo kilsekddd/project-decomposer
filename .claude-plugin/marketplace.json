@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "decompose",
-      "description": "Interview-driven project decomposer. Turns a vague app idea into PRD, Architecture, File Tree, CLAUDE.md, AGENTS.md, and Tasks markdown artifacts via the host Claude conversation — no separate API key required.",
+      "description": "Interview-driven project decomposer. Turns a vague app idea into PRD, Architecture, File Tree, AGENTS.md, and Tasks markdown artifacts with a verification contract and test-first plan, plus a retrofit skill for existing repos — via the host Claude conversation, no separate API key required.",
       "author": {
         "name": "Bobbi"
       },

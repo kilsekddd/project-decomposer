@@ -5,15 +5,18 @@ coding assistant from re-architecting the project every time you add a
 feature.**
 
 `project-decomposer` interviews you about an app you want to build, then
-produces six canonical markdown documents — `PRD.md`,
-`ARCHITECTURE.md`, `FILE_TREE.md`, `CLAUDE.md`, `AGENTS.md`, `TASKS.md` — plus a
-`manifest.json`. Drop them into an empty project directory and an AI
-coding assistant has the brief it needs to build the project without
-drifting.
+produces canonical markdown documents — `PRD.md`, `ARCHITECTURE.md`,
+`FILE_TREE.md`, `AGENTS.md` (with a one-line `CLAUDE.md` that imports it),
+`TASKS.md` — plus a `manifest.json`. Drop them into an empty project
+directory and an AI coding assistant has the brief it needs to build the
+project without drifting, and the commands and tests it needs to prove its
+work instead of asserting it.
 
 The defining property is **commitment**. By the end of the interview,
 every major architectural decision — language, framework, persistence,
-deployment, naming — is one of:
+deployment, naming — and every quality decision — target harness,
+architecture style and boundary enforcement, verification gate, test
+discipline, escape-hatch policy, review mode — is one of:
 
 - **user-committed** (you chose it; the architect treats it as
   immovable),
@@ -27,40 +30,7 @@ in differently next session. That's the whole point.
 
 ---
 
-## Three ways to use it
-
-### As a Codex plugin
-
-Runs the interview inside your existing Codex conversation. No separate
-LLM API key is required — the plugin uses the host Codex session for the
-interview and artifact renders. Self-contained: it ships its own prompt
-templates and needs no extra binary.
-
-Install the marketplace from this repo's `.agents/plugins/marketplace.json`,
-then install `decompose-codex`.
-
-Open Codex in the directory where you want `./decomposed/{slug}/` to be
-written, then ask it to decompose your app idea. The Codex plugin writes the
-same canonical artifact set, including both `CLAUDE.md` and `AGENTS.md` for
-cross-agent project guidance.
-
-In Codex CLI, skills are not exposed as bare top-level slash commands, so
-`/decompose` is not the invocation form. Use the skill picker, mention the
-skill directly, or create/use a custom prompt:
-
-```text
-/skills
-$decompose
-/prompts:decompose "a tiny app that tracks pantry inventory from grocery receipts"
-```
-
-For CLI use, start `codex` from the output parent directory:
-
-```sh
-mkdir -p ~/Projects/briefs
-cd ~/Projects/briefs
-codex
-```
+## How to use it
 
 ### As a Claude Code plugin (recommended)
 
@@ -75,29 +45,46 @@ claude plugin install decompose@project-decomposer
 ```
 
 Restart Claude Code, open it in an empty project directory, then
-type `/decompose`.
+type `/decompose`. The skills also run unchanged in
+[omp (Oh My Pi)](https://github.com/can1357/oh-my-pi) when linked into
+`~/.omp/agent/skills/`.
 
-### As a standalone Rust CLI
+For an existing repository, run `/retrofit` instead: it surveys the repo's
+real commands, layout and context files, asks a few questions (golden
+files, legacy directories, test discipline), and writes an `AGENTS.md`
+built from what the repo actually does, plus a strictness gap report. It
+changes only agent context files and shows a diff before every write.
 
-For automation, CI, or use outside the host-session plugins. Brings its own
-LLM API key.
+### As a Codex plugin
+
+`plugin/decompose-codex/` runs the interview inside a Codex conversation,
+with no separate API key. Install the marketplace from this repo's
+`.agents/plugins/marketplace.json`, then install `decompose-codex`. Codex
+CLI doesn't expose skills as bare slash commands; use the skill picker,
+mention the skill, or a custom prompt:
+
+```text
+/skills
+$decompose
+/prompts:decompose "a tiny app that tracks pantry inventory from grocery receipts"
+```
+
+The Codex plugin still ships the 0.2.0 prompt set: nine categories,
+`CLAUDE.md` plus an identical `AGENTS.md`, manifest v2. It has not picked
+up the `quality` category, the verification contract, the omp profile or
+`/retrofit` yet.
+
+### Standalone Rust CLI (deprecated)
+
+The `decomposer` binary is frozen at manifest v2: it compiles a copy of the
+0.2.0 prompts (nine categories, `CLAUDE.md` plus an identical `AGENTS.md`)
+and gets no new features. Use the plugin skills for current briefs.
 
 ```sh
 cargo install --git https://github.com/kilsekddd/project-decomposer decomposer-cli
-
 export ANTHROPIC_API_KEY=sk-ant-...
 decomposer "a CLI tool that summarizes git diffs"
-
-# or use OpenAI
-export OPENAI_API_KEY=sk-...
-decomposer --provider openai "a CLI tool that summarizes git diffs"
 ```
-
-Both plugin modes use bundled prompt templates and route LLM calls through
-the existing host session instead of making them directly. The standalone
-CLI compiles in the same prompt text for BYO-API-key use. All modes
-produce the same canonical artifact shape, including both `CLAUDE.md` and
-`AGENTS.md`.
 
 ---
 
@@ -109,13 +96,24 @@ flaming missiles when disturbed"*:
 ```
 decomposed/chixpocalypse/
 ├── PRD.md             # problem, users, goals, non-goals, user journeys, success criteria
-├── ARCHITECTURE.md    # components, data model, key decisions + rejected alternatives
+├── ARCHITECTURE.md    # style + boundaries, components, data model, verification contract, key decisions
 ├── FILE_TREE.md       # full directory layout with per-path responsibilities
-├── CLAUDE.md          # stack, conventions, things to avoid, build/run/test
-├── AGENTS.md          # same guidance for Codex and other AGENTS-aware tools
-├── TASKS.md           # ordered milestone checklist with file-touch annotations
-└── manifest.json      # session metadata + readiness summary
+├── AGENTS.md          # ≤100 lines: commands, boundaries, workflow, escape hatches, avoid-list
+├── CLAUDE.md          # one line: @AGENTS.md
+├── TASKS.md           # milestones; every task has a "Done when:" line, tests before code where test-first
+├── manifest.json      # session metadata + readiness summary (manifest v3)
+├── .omp/              # only when the project targets omp:
+│   ├── RULES.md       #   invariants every agent, subagents included, must obey
+│   └── rules/         #   stream rules that interrupt unjustified suppressions
+└── WATCHDOG.yml       # only for omp with an advisor review mode: final cross-model reviewer
 ```
+
+`CLAUDE.md` is a stub because omp loads one project context file per
+directory (and picks `CLAUDE.md`), and omp subagents drop files named
+`AGENTS.md`; importing `AGENTS.md` from `CLAUDE.md` gets the same text to
+Claude Code, omp, its subagents, and AGENTS.md-reading tools such as Codex.
+After writing the snapshot, the skill offers to copy the live files to the
+repo root, showing a diff for anything that already exists.
 
 The output directory is named after the project name committed during
 the interview (`chixpocalypse`), not the verbose idea string you typed.
@@ -154,8 +152,9 @@ the test runs:
 - **Leave N/A items unbuilt** — no speculative scaffolding for things
   the user said don't apply.
 
-The remaining three artifacts (`FILE_TREE`, `CLAUDE.md`, `TASKS`) then
-inherit from `ARCHITECTURE` without re-opening any of its commitments.
+The remaining artifacts (`FILE_TREE`, `AGENTS.md`, `TASKS`, and the omp
+files) then inherit from `ARCHITECTURE` without re-opening any of its
+commitments.
 
 ---
 
@@ -170,11 +169,19 @@ load-bearing.
    concrete decision the PRD leaves open. The prompt explicitly bans
    "X or Y" hedging in the doc body; rejected alternatives go in a
    key-decisions section, not inline.
-3. **FILE_TREE, CLAUDE.md, TASKS** in parallel, each with `PRD` and
-   `ARCHITECTURE` as prior context, instructed to *"honor every
-   concrete decision ARCHITECTURE.md committed to."*
+3. **FILE_TREE, AGENTS.md, TASKS** (plus the omp files when the project
+   targets omp) in parallel, each with `PRD` and `ARCHITECTURE` as prior
+   context, instructed to *"honor every concrete decision ARCHITECTURE.md
+   committed to."*
 
-Early experiments rendered all artifacts in one parallel batch.
+`ARCHITECTURE.md` carries a **verification contract** — exact commands,
+strictness config, the justified form for each escape hatch, test tiers,
+and the CI gate — and an **architecture style** section that names the
+tool enforcing module boundaries. `TASKS.md` gives every task a
+`Done when:` criterion, sets up strict lint config and CI in Milestone 1,
+and schedules test tasks before the code in areas marked test-first.
+
+Early experiments rendered all five artifacts in one parallel batch.
 That produced inconsistencies: binary names drifted, dependency choices
 contradicted each other, and TASKS would hedge with `.*` file
 extensions while FILE_TREE committed to `.rs`. The three-stage pipeline
@@ -184,11 +191,11 @@ fixes this by forcing `ARCHITECTURE` to be the canonical resolver.
 
 ## Cost & latency
 
-**Plugin paths** (Claude Code or Codex session does the LLM work): billed to
-your existing host subscription/session. No second provider key is needed by
-the plugin itself.
+**Plugin paths** (Claude Code, omp or Codex session does the LLM work):
+billed to your existing host subscription or session. No second provider
+key is needed by the plugins themselves.
 
-**Standalone path** (Rust CLI makes API calls directly):
+**Standalone path** (deprecated Rust CLI, makes API calls directly):
 
 | Stage      | Anthropic Opus  | Anthropic Haiku |
 | ---------- | --------------- | --------------- |
@@ -207,24 +214,25 @@ the latency.
 
 Rust workspace, two crates plus host-session plugins:
 
-- **`decomposer-core`** — engine, session, providers (Anthropic +
-  OpenAI), render orchestration, manifest schema. Compiles in the prompt
-  templates from the plugin via `include_str!` (single source of truth).
-- **`decomposer-cli`** — `decomposer` binary. The interactive standalone
-  BYO-API-key flow. (It also still carries two no-HTTP `prompts` /
-  `write-artifacts` subcommands as a generic external-driver surface, but
-  the host-session plugins no longer use them.)
-- **`plugin/decompose/`** — self-contained Claude Code plugin: manifest,
-  skill body, and the canonical prompt templates it ships under
-  `skills/decompose/prompts/`. The plugin routes LLM calls through the
-  host conversation and writes the artifacts itself — no binary on this
-  path.
+- **`plugin/decompose/`** — self-contained Claude Code plugin: manifest
+  and two skills. `skills/decompose/` holds the interview skill and the
+  canonical prompt templates under `prompts/` (including
+  `strictness_reference.md`, the per-language strictness and stream-rule
+  reference). `skills/retrofit/` reuses those prompts for existing
+  repositories. The plugin routes LLM calls through the host conversation
+  and writes the artifacts itself — no binary on this path.
 - **`plugin/decompose-codex/`** — self-contained Codex plugin: Codex
-  manifest, skill body, and bundled prompt templates. It follows the same
-  host-session pattern and writes the same v2 manifest/artifact set.
+  manifest, skill body, and its own bundled copy of the 0.2.0 prompts;
+  writes the manifest v2 artifact set.
+- **`decomposer-core`** (deprecated) — engine, session, providers
+  (Anthropic + OpenAI), render orchestration, manifest v2 schema. Compiles
+  in its own frozen copy of the 0.2.0 prompts (`src/prompts/frozen/`).
+- **`decomposer-cli`** (deprecated) — `decomposer` binary, the standalone
+  BYO-API-key flow, plus the no-HTTP `prompts` / `write-artifacts`
+  subcommands.
 
-See [PROJECT.md](PROJECT.md) for the full design rationale, the v1 vs
-v2 protocol details, follow-ups, and known limitations.
+See [PROJECT.md](PROJECT.md) for the full design rationale, the manifest
+versions, follow-ups, and known limitations.
 
 ---
 
@@ -243,5 +251,5 @@ the same terms.
 ## Privacy
 
 The plugins collect no data, send no data, and use no telemetry — they run
-entirely inside your Claude Code or Codex session and write only to your local
-filesystem. See [PRIVACY.md](PRIVACY.md) for the full statement.
+entirely inside your Claude Code, omp or Codex session and write only to
+your local filesystem. See [PRIVACY.md](PRIVACY.md) for the full statement.
