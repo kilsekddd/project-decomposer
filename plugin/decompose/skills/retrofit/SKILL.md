@@ -59,8 +59,9 @@ directories throughout (`node_modules`, `target`, `vendor`, `third_party`,
    unjustified suppressions with `rg`, using the conditions of that
    language's rules in the reference's "omp stream rules" section (count
    per pattern, plus the five files with the most). Exclude fixture,
-   snapshot and sample-input directories (e.g. `tests/fixtures/`): a match
-   in test input data is not a suppression.
+   snapshot and sample-input directories (e.g. `tests/fixtures/`) and
+   generated code (e.g. `*.g.dart`, `*.freezed.dart`, flutter_rust_bridge or
+   protobuf output): a match there is not a suppression anyone wrote.
 5. **Architecture.** Top-level directories and the dominant organization
    (by feature, by layer, ports and adapters, entity-component-system,
    pipeline stages), any boundary enforcement already in place
@@ -119,7 +120,11 @@ Record each answer as `{item, question, answer}`.
 
 ## Phase 4 — Apply (with approval)
 
-Show each change as a diff and apply only what the user approves:
+Show each change as a diff and apply only what the user approves. When
+committing, stage only the files this skill wrote or changed by path, never
+with `git add -A`; leave other untracked files (e.g. a `.omp/config.yml`)
+alone, and commit a pre-existing untracked file you merged into (e.g.
+`WATCHDOG.yml`) only if the user says so.
 
 - `CLAUDE.md` exists and `AGENTS.md` doesn't: `git mv CLAUDE.md AGENTS.md`
   and offer to commit that pure rename on its own first — git follows a
