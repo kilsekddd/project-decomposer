@@ -36,6 +36,11 @@ for that step, not as text to echo to the user.
    proceeding.
 2. Get the user's one-line app idea. If they haven't given one, ask for it
    in a single sentence.
+3. Check that you can read the prompt files: read `prompts/interviewer.md`
+   now. If it can't be read (for example a headless Claude Code run that
+   has no access to the plugin directory — rerun with
+   `--add-dir <plugin dir>`), stop and tell the user. Never improvise the
+   brief without the prompt files.
 
 ## Phase 1 — Interview
 

@@ -16,6 +16,9 @@ This skill reuses prompt files from the sibling `decompose` skill:
 `render_agents_md.md`, `render_omp_profile.md` and
 `strictness_reference.md` in `../decompose/prompts/` (relative to this
 SKILL.md). Read them when their step comes and treat them as instructions.
+Before the survey, check that `../decompose/prompts/render_agents_md.md` is
+readable; if it isn't (for example a headless Claude Code run without
+`--add-dir <plugin dir>`), stop and tell the user rather than improvising.
 
 Ground rules:
 
