@@ -63,7 +63,7 @@ skills stop before writing anything. Pass the same directory to both flags:
 
 ```sh
 claude -p --plugin-dir /path/to/project-decomposer/plugin/decompose \
-  --add-dir /path/to/project-decomposer/plugin/decompose "/decompose <your idea>"
+  --add-dir /path/to/project-decomposer/plugin/decompose "/decompose:decompose <your idea>"
 ```
 
 For a marketplace install, grant the installed copy instead:
