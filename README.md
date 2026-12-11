@@ -57,6 +57,18 @@ omp it also tests each stream rule against the existing code and turns off
 rules that would fire on data rather than real suppressions. It changes
 only agent context files and shows a diff before every write.
 
+Headless runs (`claude -p`) can't read the skills' bundled prompt files
+unless the plugin directory is also granted with `--add-dir`; without it the
+skills stop before writing anything. Pass the same directory to both flags:
+
+```sh
+claude -p --plugin-dir /path/to/project-decomposer/plugin/decompose \
+  --add-dir /path/to/project-decomposer/plugin/decompose "/decompose <your idea>"
+```
+
+For a marketplace install, grant the installed copy instead:
+`--add-dir ~/.claude/plugins/cache/project-decomposer/decompose/<version>`.
+
 ### As a Codex plugin
 
 The same `plugin/decompose/` directory is also a Codex plugin (its
